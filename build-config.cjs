@@ -1,4 +1,22 @@
 const fs = require("fs");
+const path = require("path");
+
+const outDir = path.join(__dirname, "public");
+fs.rmSync(outDir, { recursive: true, force: true });
+fs.mkdirSync(outDir, { recursive: true });
+
+const staticFiles = [
+  "index.html",
+  "style.css",
+  "script.js",
+  "paper-matte.svg"
+];
+
+for (const file of staticFiles) {
+  if (fs.existsSync(file)) {
+    fs.copyFileSync(file, path.join(outDir, file));
+  }
+}
 
 const env = {
   FIREBASE_API_KEY: process.env.FIREBASE_API_KEY || "",
@@ -12,5 +30,9 @@ const env = {
   GEMINI_MODEL: process.env.GEMINI_MODEL || "gemini-helium"
 };
 
-fs.writeFileSync("config.js", `window.ENV = ${JSON.stringify(env, null, 2)};\n`);
-console.log("Generated config.js (GEMINI_API_KEY kept server-side).");
+fs.writeFileSync(
+  path.join(outDir, "config.js"),
+  `window.ENV = ${JSON.stringify(env, null, 2)};\n`
+);
+
+console.log("Built public/ and generated public/config.js (GEMINI_API_KEY kept server-side).");
