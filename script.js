@@ -727,6 +727,25 @@ function render() {
     const aiToggleBtn = card.querySelector("[data-toggle-ai-edit]");
     const aiModeSelect = card.querySelector(".ai-mode-select");
 
+    const topicEl = card.querySelector(".topic-tag");
+    topicEl.style.cursor = "pointer";
+    topicEl.title = "點擊修改主題分類";
+    topicEl.onclick = async () => {
+      const nextTopic = prompt("輸入新的主題分類（留空則為未分類）：", slide.topic || "");
+      if (nextTopic === null) return;
+      const trimmed = nextTopic.trim();
+      slide.topic = trimmed;
+      const ok = await saveSlideFields(
+        activeCourse.id,
+        slide.id,
+        { topic: trimmed },
+        "雲端同步中",
+        trimmed ? `已改為「${trimmed}」` : "已設為未分類"
+      );
+      if (ok) render();
+    };
+
+
     const syncAiPreview = () => {
       const val = aiTextarea.value;
       aiPreview.innerHTML = val.trim()
