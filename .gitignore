@@ -1,0 +1,10 @@
+# 敏感設定與環境變數（請勿上傳至 GitHub）
+config.js
+.env
+.env.*
+!.env.example
+
+# 系統與工具暫存檔
+.DS_Store
+node_modules/
+.vercel/

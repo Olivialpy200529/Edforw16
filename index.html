@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnapClass｜課堂簡報與筆記整理</title>
+  <!-- ★ 新增：載入芫荽（Iansui）字型 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Iansui&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <header id="appHeader" style="display: none;">
+    <div class="brand">
+      <span>📸 SnapClass</span>
+      <span class="status-badge" id="syncBadge">雲端同步中</span>
+    </div>
+    <div class="header-actions">
+      <span id="userEmailLabel" style="font-size: 0.85rem; color: var(--muted);"></span>
+      <button class="btn-outline" id="inviteBtn">👥 邀請同學共編</button>
+      <button class="btn-outline" id="logoutBtn">登出</button>
+    </div>
+  </header>
+
+  <section id="authGate" class="auth-screen">
+    <div class="auth-card">
+      <h1>Welcome to SnapClass!</h1>
+      <p class="auth-subtitle">請輸入電子郵件以登入</p>
+
+      <!-- ★ 改變：預設直接顯示電子郵件＋密碼登入，移除寄送登入連結 -->
+      <form id="emailLoginForm" class="auth-form">
+        <div class="field">
+          <label for="loginEmailInput">電子郵件（Email）</label>
+          <input
+            type="email"
+            id="loginEmailInput"
+            placeholder="name@example.com"
+            required
+            autocomplete="email"
+          />
+        </div>
+
+        <div class="field" id="passwordField">
+          <label for="loginPasswordInput">密碼（至少 6 碼）</label>
+          <input
+            type="password"
+            id="loginPasswordInput"
+            placeholder="輸入密碼（若無帳號將自動註冊）"
+            required
+            autocomplete="current-password"
+          />
+        </div>
+
+        <button type="submit" class="btn-primary" id="emailSubmitBtn">
+          使用電子郵件與密碼登入
+        </button>
+      </form>
+
+      <div class="auth-divider">或</div>
+
+      <button type="button" class="btn-outline" id="gateLoginBtn">
+        使用 Google 帳號登入
+      </button>
+
+      <div id="authMessage" class="auth-msg" style="display: none;"></div>
+    </div>
+  </section>
+
+  <div class="layout" id="appLayout" style="display: none;">
+    <aside>
+      <div class="sidebar-title">課程分類</div>
+      <ul class="course-list" id="courseList"></ul>
+      <div class="add-course-box">
+        <input type="text" id="newCourseInput" placeholder="新增課程名稱..." />
+        <button class="btn-primary" id="addCourseBtn">＋</button>
+      </div>
+    </aside>
+
+    <main>
+      <section class="course-header">
+        <div>
+          <h1 id="currentCourseTitle">尚未選擇課程</h1>
+          <div class="members-row" id="membersRow"></div>
+        </div>
+        <div class="course-header-actions">
+          <button type="button" class="btn-outline btn-sm" id="copyNotesBtn" title="複製整堂課的 Markdown 筆記">📋 複製筆記</button>
+          <button type="button" class="btn-outline btn-sm" id="exportNotesBtn" title="下載成 .txt 檔案給組員">⬇ 匯出 .txt</button>
+          <button type="button" class="btn-danger" id="deleteCourseBtn">刪除此課程</button>
+        </div>
+      </section>
+
+      <section class="toolbar">
+        <div class="field field-topic">
+          <label for="topicInput">新圖片主題分類</label>
+          <input type="text" id="topicInput" placeholder="例：期中重點、第三章" />
+        </div>
+        <div class="field field-filter">
+          <label for="topicFilter">篩選主題</label>
+          <select id="topicFilter">
+            <option value="ALL">全部主題</option>
+          </select>
+        </div>
+        <div class="field field-mark">
+          <label for="markFilter">標記篩選</label>
+          <select id="markFilter">
+            <option value="ALL">全部標記</option>
+            <option value="STAR">★ 只看重點</option>
+          </select>
+        </div>
+        <div class="field field-sort">
+          <label for="sortSelect">排序</label>
+          <select id="sortSelect">
+            <option value="asc">舊 → 新</option>
+            <option value="desc">新 → 舊</option>
+          </select>
+        </div>
+        <div class="field field-search">
+          <label for="searchInput">搜尋關鍵字</label>
+          <input type="search" id="searchInput" placeholder="搜尋主題、註記或 AI 整理..." />
+        </div>
+        <div class="toolbar-upload-cell">
+          <label class="file-btn">
+            ＋ 上傳照片／截圖
+            <input type="file" id="imageUpload" accept="image/*" multiple />
+          </label>
+        </div>
+      </section>
+
+      <section class="slides-grid" id="slidesGrid"></section>
+    </main>
+  </div>
+
+  <!-- ★ 改變：邀請同學 Modal 新增「共編邀請連結」 -->
+  <div class="modal-backdrop" id="inviteModal">
+    <div class="modal">
+      <h3>邀請同學共同編輯</h3>
+      <p style="font-size: 0.85rem; color: var(--muted);">
+        分享下方連結給同學，對方登入後會自動加入「<strong id="inviteCourseName"></strong>」共編。
+      </p>
+
+      <div class="field">
+        <label for="inviteLinkInput">共編邀請連結</label>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="inviteLinkInput" readonly />
+          <button type="button" class="btn-primary" id="copyInviteLinkBtn">複製</button>
+        </div>
+      </div>
+
+      <div class="auth-divider">或直接加入 Email 名單</div>
+
+      <div style="display: flex; gap: 8px;">
+        <input type="email" id="inviteEmailInput" placeholder="classmate@example.com" />
+        <button type="button" class="btn-outline" id="confirmInviteBtn">加入</button>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end;">
+        <button type="button" class="btn-outline" id="closeInviteBtn">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop lightbox" id="lightboxModal">
+    <img id="lightboxImg" src="" alt="放大預覽" />
+  </div>
+
+  <div class="modal-backdrop" id="textModal">
+    <div class="modal text-modal">
+      <div class="text-modal-header">
+        <div class="text-modal-title-wrap">
+          <h3 id="textModalTitle">我的註記</h3>
+          <span id="textModalMeta" class="text-modal-meta"></span>
+        </div>
+        <div class="text-modal-header-actions">
+          <button type="button" class="btn-outline btn-sm" id="toggleTextModalModeBtn" style="display: none;">編輯文字</button>
+          <button type="button" class="btn-outline btn-sm" id="closeTextModalBtn">關閉</button>
+        </div>
+      </div>
+      <div id="textModalPreview" class="text-modal-preview" style="display: none;"></div>
+      <textarea id="textModalInput" class="text-modal-textarea" placeholder=""></textarea>
+      <div class="text-modal-footer">
+        <span id="textModalStatus">修改會自動儲存至雲端</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script type="module" src="script.js"></script>
+</body>
+</html>
